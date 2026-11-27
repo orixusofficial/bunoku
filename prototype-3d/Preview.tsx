@@ -10,9 +10,11 @@ import { previews } from './mockPuzzles.ts'
 import { RabbitFace } from './Rabbit.tsx'
 import { Tutorial } from './Tutorial.tsx'
 import { Home } from './Home.tsx'
+import { useAllowances } from '../src/useAllowances.ts'
+import { createHelpActions, requestRewardedAd } from './rewardedAds.ts'
 import { allowances } from '../src/game/allowances.ts'
 import { initialDailyProgress } from '../src/game/dailyState.ts'
-import { cancelDiscoveryAudio, discoverySound, initializeLevelAudio, playCue, setAudioScene } from './levelAudio.ts'
+import { cancelDiscoveryAudio, discoverySound, initializeLevelAudio, playCue, setAudioScene, setRewardAudioMuted } from './levelAudio.ts'
 import { Settings } from './Settings.tsx'
 import { ComboNotice } from './ComboNotice.tsx'
 import { GameResult } from './GameResult.tsx'
@@ -29,6 +31,12 @@ const BunnyCounterIcon = memo(function BunnyCounterIcon() {
   </div>
 })
 
+function HelpBalance({ count }: { count: number }) {
+  return <span className="help-balance" aria-label={count > 0 ? String(count) : t('Watch a video')}>
+    {count > 0 ? count : <svg viewBox="0 0 24 18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="1" y="1" width="22" height="16" rx="4" /><path d="m10 5 6 4-6 4Z" fill="currentColor" stroke="none" /></svg>}
+  </span>
+}
+
 function LevelGame({ puzzle, active, unlocked, back, advance, complete, animateSymbols, setAnimateSymbols, dailySave }: {
   puzzle: PuzzleDefinition
   active: boolean
@@ -44,6 +52,11 @@ function LevelGame({ puzzle, active, unlocked, back, advance, complete, animateS
   useLanguage()
   const [tutorialOpen, setTutorialOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [rewardPending, setRewardPending] = useState(false)
+  const [rewardMessage, setRewardMessage] = useState('')
+  const balance = useAllowances()
+  const [helpActions] = useState(() => createHelpActions(allowances, requestRewardedAd, setRewardPending, setRewardAudioMuted))
+  useEffect(() => () => helpActions.cancel(), [helpActions])
   const blocked = settingsOpen || tutorialOpen
   const [game, setGame] = useState(() => dailySave ? restoreDailyLevel(dailySave) : startLevel(puzzle))
   const [comboNotice, setComboNotice] = useState<{ id: number; count: number }>()
@@ -55,7 +68,7 @@ function LevelGame({ puzzle, active, unlocked, back, advance, complete, animateS
   useEffect(() => () => { cancelDiscoveryAudio(); resultSound.current?.pause() }, [])
 
   const dispatch = useCallback((action: LevelAction) => {
-    if (blocked && action.type !== 'endTap') return
+    if (helpActions.pending || (blocked && action.type !== 'endTap')) return
     const before = currentGame.current
     const next = levelReducer(before, action)
     if (before === next) return
@@ -103,7 +116,7 @@ function LevelGame({ puzzle, active, unlocked, back, advance, complete, animateS
       const changed = next.turn.board.cells.findIndex((cell, index) => cell !== before.turn.board.cells[index])
       if (changed >= 0) playCue(next.turn.board.cells[changed] === 'mark' ? 'paw' : 'remove')
     }
-  }, [blocked, complete, dailySave, level, puzzle])
+  }, [blocked, complete, dailySave, helpActions, level, puzzle])
 
   function endTap() {
     dispatch({ type: 'endTap' })
@@ -119,8 +132,16 @@ function LevelGame({ puzzle, active, unlocked, back, advance, complete, animateS
   const rabbitCount = cells.filter((cell) => cell === 'rabbit' || cell === 'given').length
   const hintCell = game.hintCell ?? null
 
-  function showHint() {
-    dispatch({ type: 'hint' })
+  async function performHelp(kind: 'hint' | 'undo') {
+    const canUse = () => {
+      if (!active || blocked || currentGame.current.outcome) return false
+      const before = currentGame.current
+      const next = levelReducer(before, { type: kind })
+      return kind === 'hint' ? next.hintRun !== before.hintRun : next.history.length < before.history.length
+    }
+    setRewardMessage('')
+    const result = await helpActions.use(kind, canUse, () => dispatch({ type: kind }))
+    if (result) setRewardMessage(result === 'storage' ? t('Please enable browser storage.') : t('The ad is unavailable. You can keep playing.'))
   }
 
   function closeTutorial() {
@@ -141,7 +162,7 @@ function LevelGame({ puzzle, active, unlocked, back, advance, complete, animateS
   if (!active) return null
 
   return (
-    <main className="preview level-preview">
+    <main className="preview level-preview" inert={rewardPending} aria-busy={rewardPending}>
       <header className="level-hud">
         <button className="level-tool hud-nav hud-back" aria-label={t('Main Menu')} onClick={returnHome}><HudIcon kind="back" /></button>
         <h1 className="hud-brand" aria-label="Bunoku">{[...'BUNOKU'].map((letter, index) => <span key={index} aria-hidden="true">{letter}</span>)}</h1>
@@ -173,15 +194,16 @@ function LevelGame({ puzzle, active, unlocked, back, advance, complete, animateS
           >
             <BoardScene puzzle={puzzle} cells={cells} failed={failed} hintCell={hintCell} hintRun={game.hintRun} animateSymbols={animateSymbols}
               discoveries={discoveries} onDiscoveryEnd={dismissDiscovery}
-              onGesture={!blocked && !won && !lost ? dispatch : undefined} />
+              onGesture={!blocked && !rewardPending && !won && !lost ? dispatch : undefined} />
           </Canvas>
         </CanvasBoundary>}
       </section>
       <section className="level-actions" aria-label={`Level ${level} controls`}>
-          <button className="level-tool level-tool-hint" onClick={showHint} disabled={blocked || won || lost}><HudIcon kind="hint" /><span>{t('Hint')}</span></button>
-          <button className="level-tool level-tool-undo" disabled={blocked || won || lost || !game.history.length} onClick={() => dispatch({ type: 'undo' })}><HudIcon kind="undo" /><span>{t('Undo')}</span></button>
+          <button className="level-tool level-tool-hint" onClick={() => { void performHelp('hint') }} disabled={blocked || won || lost}><HudIcon kind="hint" /><span>{t('Hint')}</span><HelpBalance count={balance.hintFree + balance.hintCredits} /></button>
+          <button className="level-tool level-tool-undo" disabled={blocked || won || lost || !game.history.length} onClick={() => { void performHelp('undo') }}><HudIcon kind="undo" /><span>{t('Undo')}</span><HelpBalance count={balance.undoFree + balance.undoCredits} /></button>
           <button className="level-tool level-tool-restart" disabled={blocked || !!puzzle.daily || won} onClick={restart}><HudIcon kind="restart" /><span>{t('Restart')}</span></button>
       </section>
+      {rewardMessage && <p className="help-notice" role="status">{rewardMessage}</p>}
       {game.outcome && <GameResult outcome={game.outcome} remaining={puzzle.rabbitCount - rabbitCount} daily={!!puzzle.daily}
         animate={animateSymbols} next={() => advance(Math.max(level + 1, unlocked))} restart={restart} home={returnHome} />}
       {tutorialOpen && <Tutorial close={closeTutorial} animate={animateSymbols} />}

@@ -185,6 +185,10 @@ body { margin: 0; }
 .level-tool:active:not(:disabled) { transform: translateY(2px); }
 .level-tool:focus-visible { outline: 2px solid #51455e; outline-offset: 4px; }
 .level-tool:disabled { opacity: 0.6; cursor: default; }
+.level-tool-hint, .level-tool-undo { position: relative; }
+.help-balance { position: absolute; top: -5px; right: -5px; display: grid; place-items: center; min-width: 23px; height: 23px; padding: 2px 4px; border-radius: 10px; background: #fff1d6; border: 2px solid #fff; box-shadow: 0 2px 3px #63486428; font-size: .85rem; }
+.help-balance svg { width: 19px; height: 16px; }
+.help-notice { margin: 4px auto; max-width: 90%; text-align: center; font-size: .85rem; }
 .level-button {
   min-height: 44px;
   padding: 0 18px;

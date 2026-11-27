@@ -5,6 +5,8 @@ import vm from 'node:vm'
 import ts from 'typescript'
 import * as engine from '../src/game/puzzle.ts'
 import * as game from '../prototype-3d/levelOne.ts'
+import { createHelpActions } from '../prototype-3d/rewardedAds.ts'
+import { createAllowances } from '../src/game/allowances.ts'
 
 const source = fs.readFileSync(new URL('../prototype-3d/Preview.tsx', import.meta.url), 'utf8')
 const compiled = ts.transpileModule(source.replaceAll('import.meta.url', JSON.stringify(import.meta.url)), {
@@ -12,13 +14,15 @@ const compiled = ts.transpileModule(source.replaceAll('import.meta.url', JSON.st
 }).outputText
 let fixtureId = 0
 
-async function fixture({ storage = new Map(), level = 1, daily = false, active = true, homepage = false } = {}) {
+async function fixture({ storage = new Map(), level = 1, daily = false, active = true, homepage = false, adResult = 'unavailable' } = {}) {
   globalThis.localStorage = {
     getItem: key => storage.get(key) ?? null,
     setItem: (key, value) => storage.set(key, value),
   }
   // A new module instance models refreshing, including clearing its in-memory cache.
   const persistence = await import('../src/game/tutorial.ts?entry=' + fixtureId++)
+  const ledger = createAllowances(() => globalThis.localStorage)
+  const adRequests = []
   const slots = [], effects = []
   let cursor = 0, dirty = false
   const react = {
@@ -58,9 +62,12 @@ async function fixture({ storage = new Map(), level = 1, daily = false, active =
     if (name === '../src/game/tutorial.ts') return persistence
     if (name === '../src/game/puzzle.ts') return engine
     if (name === './levelOne.ts') return game
+    if (name === '../src/useAllowances.ts') return { useAllowances: () => ledger.status() }
+    if (name === '../src/game/allowances.ts') return { allowances: ledger }
+    if (name === './rewardedAds.ts') return { createHelpActions, requestRewardedAd: async kind => { adRequests.push(kind); return adResult } }
     if (name === '../src/game/levels.ts') return { loadNormalLevel: () => level, saveNormalLevel() {} }
     if (name === '../src/i18n.ts') return { useLanguage() {}, t: value => value }
-    if (name === './levelAudio.ts') return { playCue() {}, cancelDiscoveryAudio() {}, initializeLevelAudio() {}, setAudioScene() {} }
+    if (name === './levelAudio.ts') return { playCue() {}, cancelDiscoveryAudio() {}, initializeLevelAudio() {}, setAudioScene() {}, setRewardAudioMuted() {} }
     if (name === './mockPuzzles.ts') return { previews: {} }
     if (name.endsWith('.tsx')) {
       const nameOnly = name.split('/').pop().replace('.tsx', '')
@@ -96,7 +103,7 @@ async function fixture({ storage = new Map(), level = 1, daily = false, active =
     }
   }
   render()
-  return { render, find, props, storage }
+  return { render, find, props, storage, ledger, adRequests }
 }
 
 test('first active Level 1 entry opens one tutorial before enabling normal gameplay', async () => {
@@ -164,3 +171,42 @@ test('homepage How to Play opens and closes the existing tutorial regardless of 
   assert.equal(f.find('Tutorial'), undefined)
   assert(f.find('Home'))
 })
+
+function button(tree, className) {
+  if (!tree || typeof tree !== 'object') return
+  if (tree.type === 'button' && tree.props.className?.split(' ').includes(className)) return tree
+  for (const child of [tree.props?.children].flat(Infinity)) {
+    const found = button(child, className)
+    if (found) return found
+  }
+}
+
+for (const kind of ['hint', 'undo']) {
+  test('3D ' + kind + ' control displays real balances and performs one action after a successful ad', async () => {
+    const f = await fixture({ adResult: 'completed' })
+    const other = kind === 'hint' ? 'undo' : 'hint'
+    const counter = kind => button(f.render(), 'level-tool-' + kind).props.children.at(-1).props.count
+    assert.equal(counter(kind), 5)
+    for (let i = 0; i < 6; i++) {
+      if (kind === 'undo') {
+        const gesture = f.find('BoardScene').props.onGesture
+        gesture({ type: 'tile', index: i, at: 1000 })
+        gesture({ type: 'endTap' })
+        f.render()
+      }
+      const before = f.find('BoardScene').props
+      button(f.render(), 'level-tool-' + kind).props.onClick()
+      await new Promise(setImmediate)
+      f.render()
+      const after = f.find('BoardScene').props
+      if (kind === 'hint') assert.equal(after.hintRun, (before.hintRun ?? 0) + 1)
+      else assert.equal(after.cells[i], 'empty')
+      assert.equal(counter(kind), Math.max(0, 4 - i))
+      assert.equal(counter(other), 5)
+    }
+    assert.deepEqual(f.adRequests, [kind])
+    const requestCount = f.adRequests.length
+    button(f.render(), 'level-tool-restart').props.onClick()
+    assert.equal(f.adRequests.length, requestCount, 'Restart never requests an ad')
+  })
+}

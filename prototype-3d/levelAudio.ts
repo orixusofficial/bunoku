@@ -31,6 +31,7 @@ let effectsGain: GainNode | undefined
 let musicGain: GainNode | undefined
 let musicFilter: BiquadFilterNode | undefined
 let musicSource: AudioBufferSourceNode | undefined
+let rewardMuted = false
 let gameplay = false
 let unlocked = false
 let running = false
@@ -61,8 +62,8 @@ function decode(url: string) {
 function applyLevels() {
   if (!context) return
   const now = context.currentTime
-  effectsGain!.gain.setTargetAtTime(preferences.effects && !document.hidden ? preferences.effectsVolume * .5 : 0, now, .012)
-  musicGain!.gain.setTargetAtTime(preferences.music && !document.hidden ? preferences.musicVolume * (gameplay ? .23 : .4) : 0, now, .06)
+  effectsGain!.gain.setTargetAtTime(preferences.effects && !rewardMuted && !document.hidden ? preferences.effectsVolume * .5 : 0, now, .012)
+  musicGain!.gain.setTargetAtTime(preferences.music && !rewardMuted && !document.hidden ? preferences.musicVolume * (gameplay ? .23 : .4) : 0, now, .06)
   musicFilter!.frequency.setTargetAtTime(gameplay ? 1400 : 3600, now, .25)
 }
 
@@ -93,6 +94,18 @@ export function updateAudioPreferences(change: Partial<AudioPreferences>) {
   applyLevels()
   void startMusic()
   listeners.forEach((listener) => listener())
+}
+
+export function setRewardAudioMuted(muted: boolean) {
+  rewardMuted = muted
+  if (muted) stopEffects()
+  applyLevels()
+  if (muted && context) {
+    effectsGain!.gain.cancelScheduledValues(context.currentTime)
+    musicGain!.gain.cancelScheduledValues(context.currentTime)
+    effectsGain!.gain.setValueAtTime(0, context.currentTime)
+    musicGain!.gain.setValueAtTime(0, context.currentTime)
+  }
 }
 
 export function setAudioScene(inGameplay: boolean) {
@@ -149,7 +162,7 @@ export function playCue(cue: AudioCue, after?: () => void) {
       try { source.stop() } catch { /* Already ended. */ }
     }
   } }
-  if (!unlocked || !running || !preferences.effects || preferences.effectsVolume === 0 || document.hidden) return cancel
+  if (!unlocked || !running || !preferences.effects || rewardMuted || preferences.effectsVolume === 0 || document.hidden) return cancel
   const now = performance.now()
   if (now - (lastCue.get(cue) ?? -Infinity) < (cue === 'paw' || cue === 'remove' ? 40 : 25)) return cancel
   lastCue.set(cue, now)
@@ -157,7 +170,7 @@ export function playCue(cue: AudioCue, after?: () => void) {
   const url = cue === 'bunny' ? gotBunnyUrl : files[`./audio/${cue}.wav`]
   if (!url) layers = tones(cue)
   else void decode(url).then((buffer) => {
-    if (cancelled || !running || !preferences.effects || document.hidden) return
+    if (cancelled || !running || !preferences.effects || rewardMuted || document.hidden) return
     if (!buffer) {
       if (cue !== 'bunny') layers = tones(cue === 'complete' ? 'daily' : 'button')
       return
@@ -167,7 +180,7 @@ export function playCue(cue: AudioCue, after?: () => void) {
     current.connect(effectsGain!)
     track(current)
     if (after) current.addEventListener('ended', () => {
-      if (!cancelled && running && preferences.effects && !document.hidden) after()
+      if (!cancelled && running && preferences.effects && !rewardMuted && !document.hidden) after()
     }, { once: true })
     current.start()
   })
@@ -184,12 +197,12 @@ export function cancelDiscoveryAudio() {
 }
 
 export function discoverySound(completed = false) {
-  if (!unlocked || !running || !preferences.effects || preferences.effectsVolume === 0 || document.hidden) return
+  if (!unlocked || !running || !preferences.effects || rewardMuted || preferences.effectsVolume === 0 || document.hidden) return
   const generation = discoveryGeneration
   discoveryQueue = discoveryQueue.then(async () => {
     const urls = [gotBunnyUrl, ...(completed ? [files['./audio/complete.wav']] : [])]
     const decoded = await Promise.all(urls.map(decode))
-    if (generation !== discoveryGeneration || !running || !preferences.effects || document.hidden) return
+    if (generation !== discoveryGeneration || !running || !preferences.effects || rewardMuted || document.hidden) return
     let when = Math.max(context!.currentTime, discoveryEnd)
     decoded.forEach((buffer, index) => {
       if (!buffer) return
