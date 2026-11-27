@@ -1,4 +1,3 @@
-import type { SoundName } from '../src/audio.ts'
 import musicUrl from './audio/garden-loop.webm?url'
 import gotBunnyUrl from '../public/audio/got-bunny.mp3?url'
 
@@ -175,9 +174,6 @@ export function playCue(cue: AudioCue, after?: () => void) {
   return cancel
 }
 
-const legacyCues: Partial<Record<SoundName, AudioCue>> = { Xon: 'paw', Xoff: 'remove', entery: 'button',
-  'got-bunny': 'bunny', failbite: 'mistake', win: 'complete', fail: 'back' }
-export function levelSound(name: SoundName) { return playCue(legacyCues[name] ?? 'button') }
 export function cancelDiscoveryAudio() {
   discoveryGeneration++
   discoveryEnd = 0

@@ -12,7 +12,7 @@ import { Tutorial } from './Tutorial.tsx'
 import { Home } from './Home.tsx'
 import { allowances } from '../src/game/allowances.ts'
 import { initialDailyProgress } from '../src/game/dailyState.ts'
-import { cancelDiscoveryAudio, discoverySound, initializeLevelAudio, levelSound, playCue, setAudioScene } from './levelAudio.ts'
+import { cancelDiscoveryAudio, discoverySound, initializeLevelAudio, playCue, setAudioScene } from './levelAudio.ts'
 import { Settings } from './Settings.tsx'
 import { ComboNotice } from './ComboNotice.tsx'
 import { GameResult } from './GameResult.tsx'
@@ -89,7 +89,7 @@ function LevelGame({ puzzle, active, unlocked, back, advance, complete, animateS
         setComboNotice(undefined)
         if (next.outcome === 'fail' && before.outcome !== 'fail') {
           resultSound.current = playCue('mistake', () => { resultSound.current = playCue('back') })
-        } else levelSound('failbite')
+        } else playCue('mistake')
       } else {
         const won = isComplete(puzzle, next.turn.board.cells)
         if (next.discoveryEvent !== before.discoveryEvent && next.discoveryEvent) {
@@ -101,7 +101,7 @@ function LevelGame({ puzzle, active, unlocked, back, advance, complete, animateS
       }
     } else if ((action.type === 'tile' && !next.stroke?.double) || action.type === 'drag') {
       const changed = next.turn.board.cells.findIndex((cell, index) => cell !== before.turn.board.cells[index])
-      if (changed >= 0) levelSound(next.turn.board.cells[changed] === 'mark' ? 'Xon' : 'Xoff')
+      if (changed >= 0) playCue(next.turn.board.cells[changed] === 'mark' ? 'paw' : 'remove')
     }
   }, [blocked, complete, dailySave, level, puzzle])
 
@@ -223,7 +223,7 @@ export function Preview() {
     setStartedNormal(true)
     setMode('normal')
     setError('')
-    levelSound('entery')
+    playCue('button')
     if (level === puzzle.level) {
       setSelecting(false)
       return
