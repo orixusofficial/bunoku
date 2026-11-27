@@ -1,4 +1,4 @@
-export type SoundName = 'Xon' | 'Xoff' | 'foundbunny' | 'entery' | 'nice' | 'wow' | 'excellent' | 'unrealistic' | 'failbite' | 'win' | 'fail'
+export type SoundName = 'Xon' | 'Xoff' | 'got-bunny' | 'entery' | 'failbite' | 'win' | 'fail'
 
 import { assetUrl } from './assetUrl.ts'
 import { preloadDiscoveryAudio, resumeDiscoveryAudio, setDiscoveryMuted } from './playgama/discoveryAudio.ts'

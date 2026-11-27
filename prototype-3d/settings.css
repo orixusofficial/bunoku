@@ -1,0 +1,58 @@
+.level-settings.settings-toy {
+  width: min(400px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100svh - 28px);
+  padding: 17px;
+  color: #533e56;
+  border: 2px solid #fff;
+  border-radius: 29px;
+  background: radial-gradient(ellipse at top left, #fce4ed, transparent 55%), #fff8e9;
+  box-shadow: inset 0 3px #fff, 0 7px #b6a1cd, 0 18px 48px #46394d55;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.settings-toy::backdrop { background: #3d304d8c; }
+.settings-toy[open] { animation: toy-settings-enter 250ms ease-out both; }
+.toy-settings-header { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; }
+.toy-settings-header > span { width: 34px; filter: drop-shadow(0 2px 1px #76618d33); }
+.toy-settings-header h2 { flex: 1; margin: 0; color: #684c78; font: 900 clamp(1.35rem, 5vw, 1.7rem)/1.1 Nunito, sans-serif; text-transform: uppercase; letter-spacing: .035em; }
+.toy-close, .toy-done, .toy-replay {
+  min-height: 44px;
+  border: 1px solid #fff;
+  border-radius: 15px;
+  color: #533e56;
+  font: 900 1rem Nunito, sans-serif;
+  box-shadow: inset 0 2px #fff8, 0 3px var(--toy-edge);
+  cursor: pointer;
+}
+.toy-close { flex: none; width: 44px; font-size: 1.7rem; background: #f5c7dc; --toy-edge: #c896ae; }
+.toy-settings-card { min-width: 0; margin: 0 0 10px; padding: 7px 13px 10px; border: 1px solid #d5c3e8; border-radius: 18px; background: #eee3fc88; }
+.toy-settings-card legend { padding: 0 5px; font-size: .81rem; font-weight: 900; letter-spacing: .035em; text-transform: uppercase; }
+.toy-settings-paw { width: 22px; height: 22px; vertical-align: middle; filter: drop-shadow(0 2px 1px #be8da24d); }
+.toy-audio-effects { background: #fbe0eb88; border-color: #e4b9cf; }
+.toy-audio-music { background: #dbedfcaa; border-color: #b0cfe6; }
+.settings-toy label { min-height: 35px; }
+.toy-toggle { position: relative; display: flex; justify-content: flex-end; font-size: .84rem; font-weight: 850; }
+.toy-toggle input { position: absolute; inset-inline-end: 0; opacity: 0; width: 50px; height: 35px; cursor: pointer; }
+.toy-switch { display: block; width: 49px; height: 27px; border-radius: 99px; background: #cfc4d7; box-shadow: inset 0 2px 3px #765f842b; pointer-events: none; }
+.toy-switch::after { content: ''; display: block; width: 21px; height: 21px; margin: 3px; border-radius: 50%; background: #fffaf0; box-shadow: 0 2px 2px #72547d44; transition: transform 130ms ease; }
+.toy-toggle input:checked + .toy-switch { background: #87cbaa; }
+.toy-toggle input:checked + .toy-switch::after { transform: translateX(22px); }
+.settings-toy[dir='rtl'] .toy-toggle input:checked + .toy-switch::after { transform: translateX(-22px); }
+.toy-toggle input:focus-visible + .toy-switch { outline: 2px solid #674e71; outline-offset: 3px; }
+.toy-volume { display: flex; gap: 10px; }
+.settings-toy .toy-volume input { flex: 1; width: 100%; height: 34px; min-width: 0; accent-color: #9779b6; cursor: pointer; }
+.toy-volume output { width: 41px; font-size: .83rem; font-weight: 850; text-align: end; font-variant-numeric: tabular-nums; }
+.toy-language select { width: 100%; min-height: 44px; border: 1px solid #c9b5dc; border-radius: 12px; padding: 6px 12px; background: #fffaf0; color: #533e56; font: 800 1rem Nunito, sans-serif; }
+.toy-gameplay { background: #dcf1e5aa; border-color: #add2bd; }
+.toy-replay { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; margin: 2px 0 7px; padding: 5px 10px; background: #b8e4ca; --toy-edge: #83b298; text-transform: uppercase; }
+.toy-replay svg { width: 25px; flex: none; }
+.toy-animations { display: flex; justify-content: space-between; font-size: .84rem; font-weight: 750; }
+.settings-toy .toy-animations input { width: 21px; height: 21px; accent-color: #9875b7; }
+.settings-toy form { margin: 12px 0 2px; }
+.toy-done { width: 100%; background: #c5b1ef; --toy-edge: #9d85be; }
+.settings-toy button:active { transform: translateY(2px); }
+.settings-toy button:focus-visible, .settings-toy select:focus-visible, .settings-toy input[type='range']:focus-visible { outline: 2px solid #674e71; outline-offset: 3px; }
+@keyframes toy-settings-enter { 0% { opacity: 0; transform: scale(.93) translateY(8px); } 75% { transform: scale(1.015); } 100% { opacity: 1; transform: scale(1); } }
+.settings-toy[data-animate='false'], .settings-toy[data-animate='false'] * { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { .settings-toy, .settings-toy * { animation: none !important; transition: none !important; } }

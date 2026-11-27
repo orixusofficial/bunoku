@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:3d": "vite --config prototype-3d/vite.config.ts",
     "build": "tsc -b && vite build",
+    "build:3d": "tsc -p prototype-3d/tsconfig.json && vite build --config prototype-3d/vite.config.ts",
     "build:playgama": "tsc -b && vite build --mode playgama",
     "build:gamedistribution": "tsc -b && vite build --mode gamedistribution",
     "build:poki": "tsc -b && vite build --mode poki",
@@ -13,20 +15,23 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@playgama/bridge": "2.4.2",
+    "@playgama/bridge": "2.4.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@react-three/fiber": "9.8.2",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "0.187.0",
     "@vitejs/plugin-react": "^6.1.2",
     "eslint": "^10.14.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
     "globals": "^17.13.0",
+    "three": "0.187.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.1",
     "vite": "^8.3.6"

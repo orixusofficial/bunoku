@@ -115,10 +115,12 @@ function carveRegions(size: number, solution: number[], random: () => number): n
   return regions
 }
 
-export function generateProgressivePuzzle(size: number, level = 1, daily = false, random: () => number = Math.random): GeneratedPuzzle {
+type GenerationOptions = { selectionSamples: number; acceptsLayout: (regions: number[]) => boolean }
+
+export function generateProgressivePuzzle(size: number, level = 1, daily = false, random: () => number = Math.random, options?: GenerationOptions): GeneratedPuzzle {
   if (![4, 6, 8, 9].includes(size)) throw new Error('Unsupported Bunoku board size')
   const tier = daily ? 0 : difficultyTier(level)
-  const sampleTarget = 1 + tier * 4
+  const sampleTarget = options?.selectionSamples ?? 1 + tier * 4
   let best: GeneratedPuzzle | null = null, accepted = 0
   for (let attempt = 0; attempt < Math.min(1024, 256 * sampleTarget); attempt += 1) {
     const solution = rabbitSolution(size, random)
@@ -135,6 +137,7 @@ export function generateProgressivePuzzle(size: number, level = 1, daily = false
     const ids = shuffled(Array.from({ length: size }, (_, id) => id), random)
     const layout = Array(size * size).fill(-1) as number[]
     regions.forEach((region, cell) => { layout[transform(cell)] = ids[region] })
+    if (options && !options.acceptsLayout(layout)) continue
     const puzzle = { level, size, rabbitCount: size, regions: layout, regionColors: shuffled(COLORS, random).slice(0, size), solution: solution.map(transform), startRegion: ids[0], daily }
     const replay = simulateProgression(puzzle)
     if (!replay.solved || replay.steps.some((step) => !puzzle.solution.includes(step.cell))) continue
