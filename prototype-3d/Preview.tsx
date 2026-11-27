@@ -42,7 +42,7 @@ function LevelGame({ puzzle, active, unlocked, back, advance, complete, animateS
 }) {
   const { level, size } = puzzle
   useLanguage()
-  const [tutorialOpen, setTutorialOpen] = useState(() => !puzzle.daily && level === 1 && !tutorialComplete('3d'))
+  const [tutorialOpen, setTutorialOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const blocked = settingsOpen || tutorialOpen
   const [game, setGame] = useState(() => dailySave ? restoreDailyLevel(dailySave) : startLevel(puzzle))
@@ -220,6 +220,7 @@ export function Preview() {
 
   function openLevel(level: number) {
     if (level !== unlocked || request.current) return
+    if (level === 1 && !tutorialComplete('3d')) setHelp(true)
     setStartedNormal(true)
     setMode('normal')
     setError('')
@@ -324,7 +325,7 @@ export function Preview() {
   return <>
     {selecting && <Home play={() => openLevel(unlocked)} daily={openDaily} dailyUnlocked={Math.max(unlocked, loadNormalLevel()) > 10} tutorial={() => setHelp(true)}
       animate={animateSymbols} setAnimate={setAnimateSymbols} loading={loading !== null} error={error} />}
-    {startedNormal && <LevelGame key={puzzle.level} puzzle={puzzle} active={!selecting && mode === 'normal'} unlocked={unlocked} back={() => setSelecting(true)}
+    {startedNormal && <LevelGame key={puzzle.level} puzzle={puzzle} active={!selecting && mode === 'normal' && !help} unlocked={unlocked} back={() => setSelecting(true)}
       advance={openLevel} complete={complete} animateSymbols={animateSymbols} setAnimateSymbols={setAnimateSymbols} />}
     {dailySave && <LevelGame key={dailySave.started} puzzle={dailySave.puzzle} dailySave={dailySave} active={!selecting && mode === 'daily'}
       unlocked={unlocked} back={() => setSelecting(true)} advance={openLevel} complete={complete}
